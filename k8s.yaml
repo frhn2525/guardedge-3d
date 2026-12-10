@@ -1,0 +1,74 @@
+# Website presentasi GuardEdge 3D di vps2-cloud, namespace terpisah (namespace guardedge tidak diubah).
+# Akses lewat Tailscale: http://100.88.137.43:30088
+# Secret presentasi-influx (token InfluxDB read-only) dibuat oleh deploy.sh, tidak ditulis di sini.
+apiVersion: v1
+kind: Namespace
+metadata: {name: presentasi}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: presentasi, namespace: presentasi}
+---
+# Hanya baca: status node (cluster) dan pod di namespace guardedge
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: presentasi-node-reader}
+rules:
+- {apiGroups: [""], resources: [nodes], verbs: [get, list]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: presentasi-node-reader}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: presentasi-node-reader}
+subjects:
+- {kind: ServiceAccount, name: presentasi, namespace: presentasi}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: presentasi-pod-reader, namespace: guardedge}
+rules:
+- {apiGroups: [""], resources: [pods], verbs: [get, list]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: presentasi-pod-reader, namespace: guardedge}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: presentasi-pod-reader}
+subjects:
+- {kind: ServiceAccount, name: presentasi, namespace: presentasi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: presentasi, namespace: presentasi, labels: {app: presentasi}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: presentasi}}
+  template:
+    metadata: {labels: {app: presentasi}}
+    spec:
+      serviceAccountName: presentasi
+      nodeSelector: {kubernetes.io/hostname: vps2-cloud}
+      containers:
+      - name: web
+        image: docker.io/bigbrain25/guardedge-presentasi:v1
+        imagePullPolicy: Always
+        ports: [{containerPort: 8000}]
+        env:
+        - {name: INFLUX_URL, value: "http://influxdb.guardedge.svc:8086"}
+        - {name: INFLUX_ORG, value: guardedge}
+        - {name: INFLUX_BUCKET, value: sensor}
+        - name: INFLUX_TOKEN
+          valueFrom: {secretKeyRef: {name: presentasi-influx, key: INFLUX_TOKEN}}
+        resources:
+          requests: {cpu: 20m, memory: 48Mi}
+          limits: {cpu: 300m, memory: 128Mi}
+        livenessProbe: {httpGet: {path: /healthz, port: 8000}, periodSeconds: 15}
+        readinessProbe: {httpGet: {path: /healthz, port: 8000}, periodSeconds: 5}
+        securityContext: {allowPrivilegeEscalation: false, runAsNonRoot: true, runAsUser: 65534}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: presentasi, namespace: presentasi}
+spec:
+  type: NodePort
+  selector: {app: presentasi}
+  ports: [{port: 80, targetPort: 8000, nodePort: 30088}]

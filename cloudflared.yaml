@@ -1,0 +1,27 @@
+# Cloudflare Tunnel untuk website presentasi (image Docker cloudflare/cloudflared, jalan sebagai pod di vps2-cloud).
+# Token tunnel ada di Secret cloudflared-token (dibuat dari guardedge/secrets.env oleh deploy.sh, tidak ditulis di sini).
+# hostNetwork agar origin di dashboard Cloudflare bisa memakai http://localhost:30088
+# maupun http://presentasi.presentasi.svc.cluster.local:80.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cloudflared, namespace: presentasi, labels: {app: cloudflared}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cloudflared}}
+  template:
+    metadata: {labels: {app: cloudflared}}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: vps2-cloud}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+      - name: cloudflared
+        image: docker.io/cloudflare/cloudflared:latest
+        args: [tunnel, --no-autoupdate, --metrics, "127.0.0.1:20241", run]
+        env:
+        - name: TUNNEL_TOKEN
+          valueFrom: {secretKeyRef: {name: cloudflared-token, key: TUNNEL_TOKEN}}
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {cpu: 200m, memory: 128Mi}
+        livenessProbe: {httpGet: {path: /ready, port: 20241, host: 127.0.0.1}, initialDelaySeconds: 20, periodSeconds: 20, failureThreshold: 3}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b16">
+  <title>GuardEdge 3D</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <header id="topbar">
+    <div class="brand">
+      <span class="logo">◆</span>
+      <div>
+        <div class="name">GuardEdge</div>
+        <div class="sub">Pengaman ruang server · Kubernetes + KubeEdge · Kelompok 5</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span id="status-pill" class="pill normal">NORMAL</span>
+      <span id="env-pill" class="pill env hidden">ALARM SUHU</span>
+      <span id="slow-pill" class="pill slow hidden">SLOW 0,5×</span>
+      <span id="mode-pill" class="pill mode">SIMULASI</span>
+    </div>
+  </header>
+
+  <section id="readout">
+    <div><b id="r-temp">28,4</b><span>Suhu °C</span></div>
+    <div><b id="r-hum">66,1</b><span>Lembap %</span></div>
+    <div><b id="r-dist">103</b><span>Jarak cm</span></div>
+    <div><b id="r-base">103</b><span>Baseline</span></div>
+    <div><b id="r-sound">712</b><span>Suara</span></div>
+    <div><b id="r-pir">0</b><span>PIR</span></div>
+    <div><b id="r-score">0</b><span>Skor</span></div>
+  </section>
+
+  <aside id="panel">
+    <button id="sheet-toggle" class="sheet-handle" aria-label="Buka atau tutup penjelasan slide"><span></span></button>
+    <div class="slide-head">
+      <span id="slide-no">1 / 14</span>
+      <div class="nav">
+        <button id="prev" title="Sebelumnya (←)">‹</button>
+        <button id="next" title="Berikutnya (→)">›</button>
+      </div>
+    </div>
+    <h1 id="slide-title"></h1>
+    <div id="slide-body"></div>
+    <div id="slide-actions"></div>
+  </aside>
+
+  <footer id="dock">
+    <div class="group">
+      <span class="glabel">Skenario</span>
+      <button data-sc="waspada">PIR saja</button>
+      <button data-sc="intrusi" class="hot">Intrusi</button>
+      <button data-sc="suhu">Alarm suhu</button>
+      <button data-sc="lwt">ESP32 B mati</button>
+      <button data-sc="heal">Self-healing</button>
+      <button data-sc="update">Rolling update</button>
+      <button data-sc="failover">Laptop mati</button>
+      <button data-sc="autonomy">Internet putus</button>
+      <button data-sc="reset" class="ghost">Reset</button>
+    </div>
+    <div class="group right">
+      <div class="slow-ctl" title="Slow motion (S)">
+        <button id="slow-btn" class="ghost">Slow-mo</button>
+        <select id="slow-rate" aria-label="Kecepatan slow motion">
+          <option value="0.5">0,5×</option><option value="0.4">0,4×</option><option value="0.3">0,3×</option><option value="0.2">0,2×</option>
+        </select>
+      </div>
+      <button id="live-btn" class="live">● LIVE</button>
+      <button id="labels-btn" class="ghost" title="Tampilkan/sembunyikan label pod (L)">Label</button>
+      <button id="full-btn" class="ghost" title="Layar penuh (F)">⛶</button>
+    </div>
+  </footer>
+
+  <div id="log"></div>
+  <div id="toast" class="hidden"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
